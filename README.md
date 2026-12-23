@@ -70,7 +70,7 @@ Run **Actions → AI Video Pipeline → Run workflow**. Inputs include the story
 
 ### Daily automatic stories
 
-The workflow also runs automatically every day at **7:00 AM India Standard Time**. It selects a fresh original story prompt, generates the screenplay, renders the MP4, and uploads it to YouTube as **unlisted**. This is intentional for safety: review the first few videos before changing the scheduled privacy to `public` in `.github/workflows/ai-video.yml`.
+The workflow also runs automatically every day at **7:00 AM India Standard Time**. It selects a fresh original story prompt, generates the screenplay, renders the MP4, and uploads it to YouTube as **public**.
 
 GitHub may delay scheduled jobs by a few minutes during busy periods. The schedule runs from the repository's default branch, and the repository must remain enabled for GitHub Actions.
 

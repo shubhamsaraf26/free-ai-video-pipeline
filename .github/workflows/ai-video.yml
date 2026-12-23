@@ -72,7 +72,7 @@ jobs:
       - name: Prepare metadata
         env:
           VIDEO_TITLE: ${{ steps.story.outputs.title }}
-          PRIVACY: ${{ github.event_name == 'schedule' && 'unlisted' || inputs.privacy }}
+          PRIVACY: ${{ github.event_name == 'schedule' && 'public' || inputs.privacy }}
         run: |
           python - <<'PY'
           import json, os
