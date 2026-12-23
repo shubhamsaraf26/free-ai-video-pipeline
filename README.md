@@ -68,6 +68,12 @@ The workflow defaults to `unlisted` for safety. Change the manual input to `publ
 
 Run **Actions → AI Video Pipeline → Run workflow**. Inputs include the story brief, title, privacy status and whether to upload.
 
+### Daily automatic stories
+
+The workflow also runs automatically every day at **7:00 AM India Standard Time**. It selects a fresh original story prompt, generates the screenplay, renders the MP4, and uploads it to YouTube as **unlisted**. This is intentional for safety: review the first few videos before changing the scheduled privacy to `public` in `.github/workflows/ai-video.yml`.
+
+GitHub may delay scheduled jobs by a few minutes during busy periods. The schedule runs from the repository's default branch, and the repository must remain enabled for GitHub Actions.
+
 For local Ollama or GPU image generation, use a self-hosted runner with labels `self-hosted`, `linux`, `x64`, `video-ai`. The workflow still works on `ubuntu-latest` by using the deterministic script fallback and scene cards.
 
 ## Optional cinematic scene images
@@ -81,4 +87,3 @@ assets/scenes/scene_02.png
 ```
 
 The renderer automatically uses them instead of generated cards. This is the safest way to keep character continuity without paying for an API.
-
