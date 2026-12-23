@@ -1,0 +1,82 @@
+name: AI Video Pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      brief:
+        description: "Story brief"
+        required: true
+        default: "A weary station master meets an elderly woman waiting in the rain for a train discontinued thirty years ago."
+      title:
+        description: "YouTube title"
+        required: true
+        default: "The Last Train from Platform 4"
+      privacy:
+        description: "YouTube privacy"
+        type: choice
+        options: [unlisted, private, public]
+        default: unlisted
+      upload:
+        description: "Upload to YouTube after rendering"
+        type: boolean
+        default: false
+      runner:
+        description: "Use a self-hosted runner for local Ollama/GPU generation"
+        type: choice
+        options: [ubuntu-latest, self-hosted]
+        default: ubuntu-latest
+
+jobs:
+  render-and-upload:
+    runs-on: ${{ inputs.runner == 'self-hosted' && fromJSON('["self-hosted", "linux", "x64", "video-ai"]') || 'ubuntu-latest' }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install free tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak-ng
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Generate screenplay
+        env:
+          OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL || 'llama3.2:3b' }}
+          OLLAMA_URL: ${{ vars.OLLAMA_URL || 'http://127.0.0.1:11434' }}
+        run: python scripts/generate_script.py --brief "${{ inputs.brief }}" --output work/screenplay.json
+      - name: Render MP4
+        run: python scripts/render_video.py --screenplay work/screenplay.json --output output/video.mp4 --workdir work
+      - name: Prepare metadata
+        env:
+          VIDEO_TITLE: ${{ inputs.title }}
+          PRIVACY: ${{ inputs.privacy }}
+        run: |
+          python - <<'PY'
+          import json, os
+          data = json.load(open('work/screenplay.json'))
+          title = os.environ['VIDEO_TITLE']
+          description = data.get('description', '') + '\n\n#ShortFilm #CinematicFilm #AIFilm'
+          json.dump({'title': title, 'description': description, 'tags': data.get('tags', []), 'privacy': os.environ['PRIVACY']}, open('work/youtube.json', 'w'), indent=2)
+          PY
+      - name: Upload to YouTube
+        if: ${{ inputs.upload == true }}
+        env:
+          CLIENT_B64: ${{ secrets.YOUTUBE_CLIENT_SECRETS_B64 }}
+          TOKEN_B64: ${{ secrets.YOUTUBE_TOKEN_B64 }}
+        run: |
+          test -n "$TOKEN_B64" || (echo "Missing YOUTUBE_TOKEN_B64" && exit 1)
+          echo "$CLIENT_B64" | base64 --decode > client_secrets.json
+          echo "$TOKEN_B64" | base64 --decode > token.json
+          python scripts/upload_youtube.py --file output/video.mp4 --metadata work/youtube.json --token token.json
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-video-output
+          path: |
+            output/video.mp4
+            work/screenplay.json
+            work/youtube.json
+
